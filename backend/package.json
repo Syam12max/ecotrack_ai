@@ -1,10 +1,17 @@
 {
-  "name": "backend",
+  "name": "ecotrack-backend",
   "version": "1.0.0",
-  "description": "",
-  "type": "commonjs",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "mongoose": "^9.13.2",
+    "multer": "^2.5.0"
   }
 }
