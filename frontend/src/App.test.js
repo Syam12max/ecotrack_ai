@@ -1,8 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+jest.mock('./pages/GISMap', () => function GISMapMock() {
+  return null;
+});
+
+test('renders the login page', async () => {
+  global.fetch = jest.fn().mockRejectedValue(new Error('Unavailable'));
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
 });
