@@ -1,70 +1,105 @@
-# Getting Started with Create React App
+# EcoTrack AI
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+EcoTrack AI is a React forest-intelligence workspace backed by Express, MongoDB, and a FastAPI YOLO service. The UI does not seed forests, incidents, analysis results, or map coordinates. Read-only users see real stored records; create/edit actions require an authenticated role.
 
-## Available Scripts
+## Requirements
 
-In the project directory, you can run:
+- Node.js 22 or newer
+- MongoDB
+- Python and the packages in `backend/ai-service/requirements.txt`
+- A compatible YOLO weights file; model weights are not included
 
-### `npm start`
+## Configure and run
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### Backend
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Configure `backend/.env`. If that file already exists, merge the settings below into it instead of overwriting it:
 
-### `npm test`
+```text
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/ecotrack_ai
+CLIENT_URL=http://localhost:3000,http://localhost:3050
+AI_SERVICE_URL=http://127.0.0.1:8000
+JWT_SECRET=<at-least-32-random-characters>
+ADMIN_BOOTSTRAP_KEY=<a-different-at-least-32-character-random-key>
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Generate two different secrets in PowerShell with:
 
-### `npm run build`
+```powershell
+node -p "require('crypto').randomBytes(32).toString('base64url')"
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Start the API:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```powershell
+Set-Location backend
+npm start
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+The backend listens on port `5000` by default. `GET /api/health` reports MongoDB status, and `GET /api/health/ai` reports whether the FastAPI model is ready.
 
-### `npm run eject`
+The login page is sign-in only; first-administrator setup credentials are not exposed in the browser. On a fresh database, provision the first administrator through trusted backend-side tooling using `POST /api/auth/bootstrap` and the `ADMIN_BOOTSTRAP_KEY` environment value. The endpoint only accepts the first account. Remove `ADMIN_BOOTSTRAP_KEY` from the backend environment after setup. Admins can then create viewer, analyst, and admin accounts in User Management.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+New passwords are stored as salted bcrypt hashes. Existing scrypt hashes remain valid during migration and are upgraded after the account next signs in successfully. Bearer tokens are signed using `JWT_SECRET`, expire after eight hours, and are invalidated on logout, password changes, password resets, and account deactivation. The backend does not have a default JWT secret or default login.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### AI service
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+The repository root includes the generic `yolo26n.pt` checkpoint. `backend/ai-service/.env.example` selects it with `MODEL_PROFILE=generic`; this model reports its real object classes but is not a custom forest-fire or deforestation detector. For a forest-trained checkpoint, set its path in `YOLO_MODEL_PATH` and set `MODEL_PROFILE=forest`. Install the listed requirements if they are missing, then run:
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+```powershell
+Set-Location backend\ai-service
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-## Learn More
+The model must load for `http://127.0.0.1:8000/health` to report ready. Without valid weights, image analysis returns an explicit service-unavailable error; no detection is fabricated.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Frontend
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+The frontend defaults to `http://localhost:5000/api`. Override this with `REACT_APP_API_URL` in `frontend/.env` if needed:
 
-### Code Splitting
+```text
+REACT_APP_API_URL=http://localhost:5000/api
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Start the React application:
 
-### Analyzing the Bundle Size
+```powershell
+Set-Location frontend
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+All workspace routes except `/login` require a session. The role-guarded User Management page requires an administrator. The notification popover fetches current high-severity incidents on demand; it is not real-time.
 
-### Making a Progressive Web App
+## API surface
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+- Authentication: `POST /api/auth/bootstrap`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/PATCH /api/auth/me`, `POST /api/auth/change-password`
+- Users (administrator): `GET/POST /api/users`, `GET/PATCH /api/users/:id`, `PATCH /api/users/:id/password`
+- Forests (authenticated; create/edit admin or analyst; delete admin): `GET /api/gis/forests`, `GET /api/gis/forests/:id`, `POST /api/gis/forests`, `PUT/DELETE /api/gis/forests/:id`
+- Incidents (authenticated; create/edit/status admin or analyst; delete admin): `GET /api/gis/incidents`, `GET /api/gis/incidents/:id`, `POST /api/gis/incidents`, `PUT/DELETE /api/gis/incidents/:id`, `PATCH /api/gis/incidents/:id/status`
+- AI history: `GET /api/ai/predictions`, `GET /api/ai/predictions/:id`, `DELETE /api/ai/predictions/:id`
+- AI analysis records: `GET /api/ai/analyses`, `GET /api/ai/analyses/:id`, `PATCH /api/ai/analyses/:id/review`, `DELETE /api/ai/analyses/:id`
+- Image analysis: `POST /api/ai/analyze` with multipart field `image`; optional `forest_id`, `incident_id`, `latitude`, `longitude`
+- Reports: `GET/POST /api/reports`, `GET/PATCH/DELETE /api/reports/:id`
+- Notifications: `GET/POST /api/notifications`, `GET/PATCH/DELETE /api/notifications/:id`
+- Health: `GET /api/health`, `GET /api/health/ai`
 
-### Advanced Configuration
+Forest, incident, and prediction records use the existing MongoDB collections. No test accounts or forest coordinates are seeded.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Reporting
 
-### Deployment
+Reports are filtered from stored forest, incident, or AI records. **Export for Excel** downloads UTF-8 CSV files that Excel can open. **Export PDF / Print** opens the browser print dialog, where the user can choose Save as PDF. Neither export invents missing values.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Validation
 
-### `npm run build` fails to minify
+Run frontend tests and build from `frontend`, and all backend tests from `backend`:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```powershell
+Set-Location frontend
+npm test -- --watchAll=false
+npm run build
+.\node_modules\.bin\eslint.cmd src --no-cache
+
+Set-Location ..\backend
+npm test
+```

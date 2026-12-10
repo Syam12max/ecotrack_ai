@@ -132,6 +132,10 @@ html {
   min-height: 100%;
   background: var(--color-background);
   scroll-behavior: smooth;
+html {
+  min-width: 320px;
+  background: #0b1115;
+  color-scheme: dark;
 }
 
 body {
@@ -142,6 +146,8 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 14px;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 160ms ease, color 160ms ease;
@@ -176,4 +182,22 @@ summary {
 code,
 pre {
   font-family: Consolas, "Courier New", monospace;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #45d6cb;
+  outline-offset: 3px;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
