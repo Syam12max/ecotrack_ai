@@ -4,6 +4,17 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#14532D" />
+    <meta name="description" content="Forest management, wildlife conservation, inspections, and GIS monitoring." />
+    <script>
+      try {
+        if (localStorage.getItem('ecotrack-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (error) {
+        console.warn('Unable to load the saved theme preference.', error);
+      }
+    </script>
     <meta name="theme-color" content="#0b1115" />
     <meta
       name="description"
@@ -24,6 +35,7 @@
       work correctly both with client-side routing and a non-root public URL.
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
+    <title>EcoTrack AI | Forest Management &amp; Conservation</title>
     <title>EcoTrack AI | Forest Intelligence</title>
   </head>
   <body>

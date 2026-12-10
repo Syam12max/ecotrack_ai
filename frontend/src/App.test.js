@@ -12,6 +12,14 @@ import {
   canAccessRoute
 } from "./roleAccess";
 
+jest.mock('./pages/GISMap', () => function GISMapMock() {
+  return null;
+});
+
+test('renders the login page', async () => {
+  global.fetch = jest.fn().mockRejectedValue(new Error('Unavailable'));
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
 jest.mock("./services/api", () => ({
   __esModule: true,
   default: {
